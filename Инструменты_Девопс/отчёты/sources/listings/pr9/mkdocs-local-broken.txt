@@ -1,0 +1,6 @@
+INFO    -  Cleaning site directory
+INFO    -  Building documentation to directory: /tmp/c2-site
+WARNING -  Doc file 'runbook.md' contains a link 'recovery.md', but the target is not found among documentation files.
+
+Aborted with 1 warnings in strict mode!
+(код возврата: 1)

@@ -1,15 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}
-    {% if booking %}Редактирование бронирования{% else %}Создание бронирования{% endif %}
-{% endblock %}
-
 {% block content %}
-{% if booking %}
-    <h1 class="display-4">Редактирование бронирования</h1>
-{% else %}
-    <h1 class="display-4">Создание бронирования</h1>
-{% endif %}
+<h1 class="display-4">{{ title }}</h1>
 <form method="post">
     {% csrf_token %}
     {% for field in form %}

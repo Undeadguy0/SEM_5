@@ -7,12 +7,16 @@ from bookings import views
 app_name = "bookings"
 
 urlpatterns = [
-    path("", views.bookings, name="bookings"),
+    path("", views.BookingListView.as_view(), name="bookings"),
     path("statistics/", views.statistics, name="statistics"),
-    path("create/", views.booking_create, name="booking_create"),
+    path(
+        "create/",
+        views.BookingCreateView.as_view(),
+        name="booking_create",
+    ),
     path(
         "<int:booking_id>/edit/",
-        views.booking_update,
+        views.BookingUpdateView.as_view(),
         name="booking_update",
     ),
     path(
@@ -20,5 +24,9 @@ urlpatterns = [
         views.booking_cancel,
         name="booking_cancel",
     ),
-    path("<int:booking_id>/", views.booking_detail, name="detail"),
+    path(
+        "<int:booking_id>/",
+        views.BookingDetailView.as_view(),
+        name="detail",
+    ),
 ]

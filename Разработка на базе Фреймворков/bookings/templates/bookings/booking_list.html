@@ -1,16 +1,14 @@
 {% extends "base.html" %}
 
-{% block title %}Бронирования{% endblock %}
-
 {% block content %}
-<h1 class="display-4">Бронирования</h1>
+<h1 class="display-4">{{ title }}</h1>
 <p class="lead">
     {% if status == "cancelled" %}
         Отменённые бронирования.
     {% elif status == "completed" %}
         Завершённые бронирования.
     {% else %}
-        Активные бронирования.
+        {{ page_description }}
     {% endif %}
     Всего: {{ page_obj.paginator.count }}.
 </p>

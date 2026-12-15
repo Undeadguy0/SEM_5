@@ -10,10 +10,12 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
+from django.views.generic import DetailView
 
 from bookings.models import Booking
 from domain.bookings import get_booking_status
 from homepage.views import http_not_found
+from roomly.utils import DataMixin
 from rooms.forms import RoomForm
 from rooms.models import Room
 
@@ -52,32 +54,47 @@ def rooms(request: HttpRequest) -> HttpResponse:
     return render(request, "rooms/room_list.html", context)
 
 
-def room_detail(request: HttpRequest, slug: str) -> HttpResponse:
+class RoomDetailView(DataMixin, DetailView):
     """Показать карточку помещения и доступность на сегодня."""
-    try:
-        room = get_object_or_404(Room, slug=slug)
-    except Http404:
-        return http_not_found(
-            request,
-            "Помещение не найдено.",
-            "rooms:list",
-            "К списку помещений",
+
+    model = Room
+    template_name = "rooms/room_detail.html"
+    context_object_name = "room"
+    slug_field = "slug"
+    slug_url_kwarg = "slug"
+
+    def get(self, request, *args, **kwargs):
+        """Вернуть карточку или понятную страницу 404."""
+        try:
+            self.object = self.get_object()
+        except Http404:
+            return http_not_found(
+                request,
+                "Помещение не найдено.",
+                "rooms:list",
+                "К списку помещений",
+            )
+        context = self.get_context_data(object=self.object)
+        return self.render_to_response(context)
+
+    def get_context_data(self, **kwargs):
+        """Добавить доступность на сегодня и заголовок."""
+        context = super().get_context_data(**kwargs)
+        today = date.today()
+        occupied = (
+            Booking.objects.active()
+            .for_date(today)
+            .filter(room=self.object)
+            .count()
         )
-    today = date.today()
-    occupied = (
-        Booking.objects.active()
-        .for_date(today)
-        .filter(room=room)
-        .count()
-    )
-    available = occupied == 0
-    context = {
-        "room": room,
-        "today": today.isoformat(),
-        "available": available,
-        "status": get_booking_status(available),
-    }
-    return render(request, "rooms/room_detail.html", context)
+        available = occupied == 0
+        context["today"] = today.isoformat()
+        context["available"] = available
+        context["status"] = get_booking_status(available)
+        return self.get_mixin_context(
+            context,
+            title=f"Помещение: {self.object.name}",
+        )
 
 
 def room_create(request: HttpRequest) -> HttpResponse:

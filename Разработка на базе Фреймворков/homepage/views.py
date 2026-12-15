@@ -2,18 +2,24 @@
 
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
+from django.views.generic import TemplateView
 
 from bookings.models import Booking
 from rooms.models import Room
 
 
-def index(request: HttpRequest) -> HttpResponse:
+class HomePageView(TemplateView):
     """Показать описание проекта и сводку из ORM."""
-    context = {
-        "rooms_count": Room.objects.count(),
-        "bookings_count": Booking.objects.active().count(),
-    }
-    return render(request, "homepage/index.html", context)
+
+    # Шаблон главной страницы.
+    template_name = "homepage/index.html"
+
+    def get_context_data(self, **kwargs):
+        """Добавить в шаблон сводку из базы."""
+        context = super().get_context_data(**kwargs)
+        context["rooms_count"] = Room.objects.count()
+        context["bookings_count"] = Booking.objects.active().count()
+        return context
 
 
 def page_not_found(

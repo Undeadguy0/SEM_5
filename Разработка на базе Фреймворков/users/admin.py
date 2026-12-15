@@ -1,12 +1,13 @@
 """Регистрация пользователей в админке."""
 
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
 
 from bookings.models import Booking
 from users.models import User
 
 
-class UserBookingInline(admin.TabularInline):
+class BookingInline(admin.TabularInline):
     """Связанные бронирования на карточке пользователя."""
 
     model = Booking
@@ -16,12 +17,32 @@ class UserBookingInline(admin.TabularInline):
 
 
 @admin.register(User)
-class UserAdmin(admin.ModelAdmin):
-    """Список пользователей предметной области."""
+class CustomUserAdmin(UserAdmin):
+    """Администрирование пользовательской модели."""
 
-    list_display = ("id", "name", "email")
-    list_display_links = ("name",)
-    search_fields = ("name", "email")
+    list_display = (
+        "id",
+        "username",
+        "name",
+        "email",
+        "is_staff",
+        "is_active",
+    )
+    list_display_links = ("id", "name")
+    search_fields = ("username", "name", "email")
     ordering = ("name",)
     list_per_page = 20
-    inlines = (UserBookingInline,)
+    inlines = (BookingInline,)
+
+    fieldsets = UserAdmin.fieldsets + (
+        (
+            "Дополнительная информация",
+            {"fields": ("name",)},
+        ),
+    )
+    add_fieldsets = UserAdmin.add_fieldsets + (
+        (
+            "Дополнительная информация",
+            {"fields": ("name", "email")},
+        ),
+    )

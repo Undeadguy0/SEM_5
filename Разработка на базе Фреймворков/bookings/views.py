@@ -1,10 +1,18 @@
 """Страницы бронирований."""
 
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.decorators import login_required
+from django.db.models import Avg
+from django.db.models import Count
+from django.db.models import F
+from django.db.models import Max
+from django.db.models import Q
 from django.http import Http404
 from django.http import HttpRequest
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
+from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -19,41 +27,32 @@ from bookings.models import Booking
 from homepage.views import http_not_found
 from roomly.utils import DataMixin
 from rooms.models import Room
-from django.db.models import Avg
-from django.db.models import Count
-from django.db.models import F
-from django.db.models import Max
-from django.db.models import Q
-from django.shortcuts import render
-
 from users.models import User
 
 
 SORT_FIELDS = {
     "date": "booking_date",
     "room": "room__name",
-    "user": "user__name",
 }
 OCCUPIED_MESSAGE = (
     "Выбранное помещение уже забронировано на эту дату."
 )
 
 
-class BookingListView(DataMixin, ListView):
-    """Показать бронирования с фильтрами и страницами."""
+class BookingListView(DataMixin, LoginRequiredMixin, ListView):
+    """Показать бронирования текущего пользователя."""
 
     model = Booking
     template_name = "bookings/booking_list.html"
     context_object_name = "bookings"
     allow_empty = True
-    # Заголовок страницы формирует примесь.
     title_page = "Список бронирований"
     extra_context = {
         "page_description": "Просмотр и фильтрация активных бронирований",
     }
 
     def get_queryset(self):
-        """Вернуть бронирования с учётом фильтров и сортировки."""
+        """Вернуть бронирования пользователя с учётом фильтров."""
         request = self.request
         if request.GET:
             submitted = request.GET.copy()
@@ -68,7 +67,6 @@ class BookingListView(DataMixin, ListView):
         error = ""
         booking_date = None
         room_id = None
-        user_id = None
         query = ""
         sort = "date"
         status = "active"
@@ -76,9 +74,7 @@ class BookingListView(DataMixin, ListView):
         if form_valid:
             booking_date = form.cleaned_data.get("date")
             room = form.cleaned_data.get("room")
-            selected_user = form.cleaned_data.get("user")
             room_id = room.pk if room else None
-            user_id = selected_user.pk if selected_user else None
             query = (form.cleaned_data.get("q") or "").strip()
             sort = form.cleaned_data.get("sort") or "date"
             status = form.cleaned_data.get("status") or "active"
@@ -92,6 +88,10 @@ class BookingListView(DataMixin, ListView):
         else:
             bookings_data = Booking.objects.active()
             status = "active"
+
+        # Показываем только бронирования текущего пользователя.
+        bookings_data = bookings_data.filter(user=request.user)
+
         if sort not in SORT_FIELDS:
             sort = "date"
         if form_valid:
@@ -99,8 +99,6 @@ class BookingListView(DataMixin, ListView):
                 bookings_data = bookings_data.for_date(booking_date)
             if room_id:
                 bookings_data = bookings_data.filter(room_id=room_id)
-            if user_id:
-                bookings_data = bookings_data.filter(user_id=user_id)
             if query:
                 bookings_data = bookings_data.filter(
                     topic__icontains=query,
@@ -123,7 +121,6 @@ class BookingListView(DataMixin, ListView):
             "user_name",
         )
 
-        # Сохраняем данные формы для get_context_data().
         self.filter_form = form
         self.filter_error = error
         self.filter_query = query
@@ -142,8 +139,8 @@ class BookingListView(DataMixin, ListView):
         return self.get_mixin_context(context)
 
 
-class BookingDetailView(DataMixin, DetailView):
-    """Показать карточку одного бронирования."""
+class BookingDetailView(DataMixin, LoginRequiredMixin, DetailView):
+    """Показать карточку бронирования владельца."""
 
     model = Booking
     template_name = "bookings/booking_detail.html"
@@ -151,8 +148,10 @@ class BookingDetailView(DataMixin, DetailView):
     pk_url_kwarg = "booking_id"
 
     def get_queryset(self):
-        """Загрузить бронирование вместе со связанными объектами."""
-        return Booking.objects.select_related("room", "user")
+        """Ограничить доступ бронированиями текущего пользователя."""
+        return Booking.objects.select_related("room", "user").filter(
+            user=self.request.user,
+        )
 
     def get(self, request, *args, **kwargs):
         """Вернуть карточку или понятную страницу 404."""
@@ -172,8 +171,8 @@ class BookingDetailView(DataMixin, DetailView):
         )
 
 
-class BookingCreateView(DataMixin, CreateView):
-    """Создать бронирование из ModelForm."""
+class BookingCreateView(DataMixin, LoginRequiredMixin, CreateView):
+    """Создать бронирование для текущего пользователя."""
 
     model = Booking
     form_class = BookingForm
@@ -200,8 +199,8 @@ class BookingCreateView(DataMixin, CreateView):
         if is_booked:
             form.add_error(None, OCCUPIED_MESSAGE)
             return self.form_invalid(form)
-        # Назначаем владельца на сервере по данным проверенной формы.
-        form.instance.user = form.cleaned_data["user"]
+        # Владелец бронирования назначается на стороне сервера.
+        form.instance.user = self.request.user
         return super().form_valid(form)
 
     def get_context_data(self, **kwargs):
@@ -210,8 +209,8 @@ class BookingCreateView(DataMixin, CreateView):
         return self.get_mixin_context(context)
 
 
-class BookingUpdateView(DataMixin, UpdateView):
-    """Изменить активное бронирование."""
+class BookingUpdateView(DataMixin, LoginRequiredMixin, UpdateView):
+    """Изменить активное бронирование владельца."""
 
     model = Booking
     form_class = BookingForm
@@ -222,8 +221,8 @@ class BookingUpdateView(DataMixin, UpdateView):
     title_page = "Редактирование бронирования"
 
     def get_queryset(self):
-        """Разрешить редактирование только активных бронирований."""
-        return Booking.objects.active()
+        """Разрешить редактирование только своих активных бронирований."""
+        return Booking.objects.active().filter(user=self.request.user)
 
     def get_object(self, queryset=None):
         """Вернуть активное бронирование или закэшированный объект."""
@@ -232,7 +231,9 @@ class BookingUpdateView(DataMixin, UpdateView):
         return super().get_object(queryset)
 
     def dispatch(self, request, *args, **kwargs):
-        """Вернуть понятную 404 для отсутствующей активной брони."""
+        """Вернуть понятную 404 для чужой или отсутствующей брони."""
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         try:
             self.object = self.get_object()
         except Http404:
@@ -252,7 +253,7 @@ class BookingUpdateView(DataMixin, UpdateView):
         if is_booked:
             form.add_error(None, OCCUPIED_MESSAGE)
             return self.form_invalid(form)
-        form.instance.user = form.cleaned_data["user"]
+        form.instance.user = self.request.user
         return super().form_valid(form)
 
     def get_context_data(self, **kwargs):
@@ -262,7 +263,7 @@ class BookingUpdateView(DataMixin, UpdateView):
 
 
 def _missing_booking(request: HttpRequest) -> HttpResponse:
-    """Вернуть страницу 404 для отсутствующей активной брони."""
+    """Вернуть страницу 404 для отсутствующей или чужой брони."""
     return http_not_found(
         request,
         "Бронирование не найдено.",
@@ -271,15 +272,16 @@ def _missing_booking(request: HttpRequest) -> HttpResponse:
     )
 
 
+@login_required
 @require_POST
 def booking_cancel(
     request: HttpRequest,
     booking_id: int,
 ) -> HttpResponse:
-    """Отменить активное бронирование, не удаляя запись."""
+    """Отменить активное бронирование владельца."""
     try:
         booking = get_object_or_404(
-            Booking.objects.active(),
+            Booking.objects.active().filter(user=request.user),
             pk=booking_id,
         )
     except Http404:

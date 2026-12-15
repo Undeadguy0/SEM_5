@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mt-4">
+  <h1 class="h3 mb-3">{{ title }}</h1>
+  <ul class="list-group mb-4">
+    <li class="list-group-item"><strong>Имя для отображения:</strong> {{ profile_user.name }}</li>
+    <li class="list-group-item"><strong>Электронная почта:</strong> {{ profile_user.email }}</li>
+    <li class="list-group-item"><strong>Логин:</strong> {{ profile_user.username }}</li>
+  </ul>
+
+  {% if user.is_authenticated and user.pk == profile_user.pk %}
+    <p>
+      <a class="btn btn-primary" href="{% url 'users:profile_edit' %}">Редактировать профиль</a>
+      <a class="btn btn-outline-secondary" href="{% url 'users:password_change' %}">Изменить пароль</a>
+    </p>
+  {% endif %}
+
+  <h2 class="h4 mt-4">Бронирования пользователя</h2>
+  <div class="list-group">
+    {% for booking in bookings %}
+      <div class="list-group-item">
+        <a href="{% url 'bookings:detail' booking.id %}">
+          #{{ booking.id }} — {{ booking.room.name|default:"Без названия" }} — {{ booking.booking_date|date:"Y-m-d" }}
+        </a>
+        {% include "bookings/includes/booking_status.html" %}
+      </div>
+    {% empty %}
+      <p class="lead">У пользователя пока нет бронирований.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

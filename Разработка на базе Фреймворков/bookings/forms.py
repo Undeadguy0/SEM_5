@@ -8,7 +8,6 @@ from django.utils import timezone
 
 from bookings.models import Booking
 from rooms.models import Room
-from users.models import User
 
 _CLOCK_RE = re.compile(r"^(\d{2}):(\d{2})(?::\d{2})?$")
 
@@ -63,13 +62,6 @@ class BookingFilterForm(forms.Form):
         empty_label="Все помещения",
         widget=forms.Select(attrs={"class": "form-select"}),
     )
-    user = forms.ModelChoiceField(
-        queryset=User.objects.order_by("name"),
-        required=False,
-        label="Пользователь",
-        empty_label="Все пользователи",
-        widget=forms.Select(attrs={"class": "form-select"}),
-    )
     status = forms.ChoiceField(
         required=False,
         label="Статус",
@@ -88,7 +80,6 @@ class BookingFilterForm(forms.Form):
         choices=[
             ("date", "По дате"),
             ("room", "По помещению"),
-            ("user", "По пользователю"),
         ],
         widget=forms.Select(attrs={"class": "form-select"}),
     )
@@ -111,7 +102,6 @@ class BookingForm(forms.ModelForm):
             "booking_date",
             "start_time",
             "end_time",
-            "user",
             "topic",
         ]
         labels = {
@@ -119,7 +109,6 @@ class BookingForm(forms.ModelForm):
             "booking_date": "Дата бронирования",
             "start_time": "Время начала",
             "end_time": "Время окончания",
-            "user": "Пользователь",
             "topic": "Тема",
         }
         help_texts = {
@@ -130,7 +119,6 @@ class BookingForm(forms.ModelForm):
         }
         widgets = {
             "room": forms.Select(attrs={"class": "form-select"}),
-            "user": forms.Select(attrs={"class": "form-select"}),
             "booking_date": forms.DateInput(
                 format="%Y-%m-%d",
                 attrs={"type": "date", "class": "form-control"},

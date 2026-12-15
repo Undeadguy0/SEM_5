@@ -31,13 +31,6 @@
         {% endfor %}
     </div>
     <div class="filter-field">
-        {{ form.user.label_tag }}
-        {{ form.user }}
-        {% for error in form.user.errors %}
-            <div class="form-error">{{ error }}</div>
-        {% endfor %}
-    </div>
-    <div class="filter-field">
         {{ form.status.label_tag }}
         {{ form.status }}
         {% for error in form.status.errors %}

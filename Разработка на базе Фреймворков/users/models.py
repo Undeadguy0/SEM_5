@@ -1,29 +1,28 @@
-"""Пользователь предметной области Roomly."""
+"""Пользователь проекта Roomly."""
 
+from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 
-class User(models.Model):
-    """Организатор бронирования.
+class User(AbstractUser):
+    """Учётная запись пользователя системы бронирования."""
 
-    Это не встроенная модель аутентификации Django.
-    """
-
+    # Дополнительное отображаемое имя пользователя.
     name = models.CharField(
-        max_length=200,
-        verbose_name="Имя пользователя",
+        max_length=150,
+        verbose_name="Имя",
     )
-    email = models.EmailField(
-        verbose_name="Электронная почта",
-    )
+
+    # Поля username, email, password и служебные поля
+    # наследуются от AbstractUser.
+    REQUIRED_FIELDS = ["email", "name"]
 
     class Meta:
-        """Сортировка и названия модели."""
+        """Названия модели в интерфейсе."""
 
-        ordering = ["name"]
         verbose_name = "Пользователь"
         verbose_name_plural = "Пользователи"
 
     def __str__(self) -> str:
-        """Вернуть имя пользователя."""
-        return self.name
+        """Вернуть имя для отображения."""
+        return self.name or self.username

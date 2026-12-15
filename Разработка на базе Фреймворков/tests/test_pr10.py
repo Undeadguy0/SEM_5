@@ -30,6 +30,7 @@ def test_status_slug_and_generated_field():
         )
         small = Room.objects.create(name="Кабинет", capacity=8)
         organizer = User.objects.create(
+            username="pr10_user",
             name="Проверка ПР10",
             email="pr10@example.com",
         )

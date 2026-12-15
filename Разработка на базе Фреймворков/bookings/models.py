@@ -1,9 +1,9 @@
 """Бронирование переговорной."""
 
+from django.conf import settings
 from django.db import models
 
 from rooms.models import Room
-from users.models import User
 
 
 class BookingQuerySet(models.QuerySet):
@@ -53,7 +53,7 @@ class Booking(models.Model):
         verbose_name="Помещение",
     )
     user = models.ForeignKey(
-        User,
+        settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="bookings",
         verbose_name="Пользователь",

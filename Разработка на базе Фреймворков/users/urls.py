@@ -35,17 +35,17 @@ urlpatterns = [
         views.RegistrationDoneView.as_view(),
         name="registration_done",
     ),
-    # Профиль пользователя.
-    path(
-        "profile/<str:username>/",
-        views.ProfileView.as_view(),
-        name="profile",
-    ),
     # Редактирование собственного профиля.
     path(
         "profile/edit/",
         views.ProfileUpdateView.as_view(),
         name="profile_edit",
+    ),
+    # Профиль пользователя.
+    path(
+        "profile/<str:username>/",
+        views.ProfileView.as_view(),
+        name="profile",
     ),
     # Смена пароля.
     path(

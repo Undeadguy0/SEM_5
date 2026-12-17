@@ -1,15 +1,10 @@
 """Общие фикстуры для тестов Roomly."""
 
-import importlib.util
 import os
 
 import pytest
 
-if importlib.util.find_spec("django") is not None:
-    import django
-
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "roomly.settings")
-    django.setup()
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "roomly.settings")
 
 from django.contrib.auth import get_user_model  # noqa: E402
 from django.test import Client  # noqa: E402
@@ -21,6 +16,11 @@ from rooms.models import Room  # noqa: E402
 User = get_user_model()
 
 
+@pytest.fixture(autouse=True)
+def enable_db_access_for_all_tests(db):
+    """Дать всем тестам доступ к изолированной тестовой БД."""
+
+
 @pytest.fixture
 def client():
     """Тестовый HTTP-клиент Django."""
@@ -28,35 +28,35 @@ def client():
 
 
 @pytest.fixture
-def user(db=None):
+def user(db):
     """Обычный пользователь-владелец бронирований."""
-    user, _ = User.objects.get_or_create(
+    account, _ = User.objects.get_or_create(
         username="owner",
         defaults={"name": "Иванов И.И.", "email": "owner@example.com"},
     )
-    user.name = "Иванов И.И."
-    user.email = "owner@example.com"
-    user.set_password("Pass12345!")
-    user.save()
-    return user
+    account.name = "Иванов И.И."
+    account.email = "owner@example.com"
+    account.set_password("Pass12345!")
+    account.save()
+    return account
 
 
 @pytest.fixture
-def another_user(db=None):
+def another_user(db):
     """Второй пользователь для проверки разграничения доступа."""
-    user, _ = User.objects.get_or_create(
+    account, _ = User.objects.get_or_create(
         username="other",
         defaults={"name": "Петров П.П.", "email": "other@example.com"},
     )
-    user.name = "Петров П.П."
-    user.email = "other@example.com"
-    user.set_password("Pass12345!")
-    user.save()
-    return user
+    account.name = "Петров П.П."
+    account.email = "other@example.com"
+    account.set_password("Pass12345!")
+    account.save()
+    return account
 
 
 @pytest.fixture
-def room(db=None):
+def room(db):
     """Тестовое помещение."""
     return Room.objects.create(
         name="Переговорная «Альфа»",
@@ -66,7 +66,7 @@ def room(db=None):
 
 
 @pytest.fixture
-def another_room(db=None):
+def another_room(db):
     """Второе помещение."""
     return Room.objects.create(
         name="Переговорная «Гамма»",

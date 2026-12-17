@@ -12,6 +12,26 @@ def test_booking_list_requires_login(client):
     assert "/users/login/" in response.url
 
 
+def test_booking_list_context_for_auth_client(auth_client, user, room):
+    """Авторизованный клиент получает 200 и список броней в контексте."""
+    topic = "Список броней для контекста"
+    booking = Booking.objects.create(
+        room=room,
+        user=user,
+        booking_date=timezone.localdate() + timezone.timedelta(days=10),
+        start_time="10:00",
+        end_time="11:00",
+        topic=topic,
+        status=Booking.Status.ACTIVE,
+    )
+    response = auth_client.get("/bookings/", {"q": topic})
+    assert response.status_code == 200
+    assert "bookings" in response.context
+    bookings = list(response.context["bookings"])
+    assert len(bookings) >= 1
+    assert any(item["id"] == booking.pk for item in bookings)
+
+
 def test_booking_list_shows_only_owner_bookings(auth_client, booking, another_user, another_room):
     """В списке видны только бронирования текущего пользователя."""
     Booking.objects.create(

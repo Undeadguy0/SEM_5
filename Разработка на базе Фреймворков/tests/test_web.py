@@ -57,6 +57,7 @@ def _ensure_room():
 
 def _ensure_booking(user, room=None, **kwargs):
     room = room or _ensure_room()
+    booking_id = kwargs.pop("id", 1)
     defaults = {
         "user": user,
         "room": room,
@@ -67,14 +68,10 @@ def _ensure_booking(user, room=None, **kwargs):
         "status": Booking.Status.ACTIVE,
     }
     defaults.update(kwargs)
-    booking, _ = Booking.objects.get_or_create(
-        id=defaults.pop("id", 1),
+    booking, _ = Booking.objects.update_or_create(
+        id=booking_id,
         defaults=defaults,
     )
-    # Ensure ownership for tests
-    if booking.user_id != user.pk:
-        booking.user = user
-        booking.save(update_fields=["user"])
     return booking
 
 
@@ -145,7 +142,9 @@ def test_booking_list_and_detail():
 
 def test_available_rooms_by_date():
     client = _client()
-    _ensure_room()
+    user = _login(client)
+    room = _ensure_room()
+    _ensure_booking(user, room)
     form = client.get("/rooms/available/")
     form_text = form.content.decode()
     assert form.status_code == 200

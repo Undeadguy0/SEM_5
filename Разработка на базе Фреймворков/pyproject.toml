@@ -20,5 +20,6 @@ build-backend = "poetry.core.masonry.api"
 package-mode = false
 
 [tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "roomly.settings"
 pythonpath = ["."]
-testpaths = ["tests"]
+testpaths = ["tests", "bookings/tests", "users/tests", "rooms/tests"]
